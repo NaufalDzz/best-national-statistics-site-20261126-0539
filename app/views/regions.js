@@ -55,7 +55,7 @@ export function renderRegionsView(container, query) {
     container.innerHTML = `
       <section class="view-intro">
         <div>
-          <p class="eyebrow">Post-2024 Administrative Reform · 15 Counties (Fylker)</p>
+          <p class="eyebrow">Post-2024 Administrative Reform · 2025 County Register Sum: 5,616,450 (Jan 2026 National: 5,627,400)</p>
           <h1 class="view-title">Regional Atlas of Norway</h1>
         </div>
         <div class="export-actions">
@@ -108,7 +108,7 @@ export function renderRegionsView(container, query) {
               <div><span>Population</span><strong class="num">${selected.population.toLocaleString('en-US')}</strong></div>
               <div><span>Share</span><strong class="num">${selected.sharePct.toFixed(1)}%</strong></div>
               <div><span>Area</span><strong class="num">${selected.areaKm2.toLocaleString('en-US')} km²</strong></div>
-              <div><span>Density</span><strong class="num">${selected.density.toLocaleString('en-US')} /km²</strong></div>
+              <div><span>Density</span><strong class="num">${selected.density.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} /km²</strong></div>
             </div>
             <p class="inspector-profile">${selected.profile}</p>
             <p class="card-source">${REGIONS_SOURCE}</p>
@@ -149,7 +149,7 @@ export function renderRegionsView(container, query) {
                     </td>
                     <td class="num-col num">${c.sharePct.toFixed(1)}%</td>
                     <td class="num-col num">${c.areaKm2.toLocaleString('en-US')}</td>
-                    <td class="num-col num">${c.density.toLocaleString('en-US')}</td>
+                    <td class="num-col num">${c.density.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
                   </tr>`;
                 }).join('')}
               </tbody>

@@ -30,31 +30,37 @@ export function renderSparklineSvg(values, color = '#1B4F8A') {
   </svg>`;
 }
 
+function computeNiceBounds(arr, steps = 4) {
+  const lo = Math.min(...arr);
+  const hi = Math.max(...arr);
+  const anchorZero = lo >= 0 && lo < hi * 0.45;
+  const rawMin = anchorZero ? 0 : lo;
+  const rawStep = (hi - rawMin || Math.abs(hi) || 1) / steps;
+  const pow = 10 ** Math.floor(Math.log10(rawStep));
+  const norm = rawStep / pow;
+  const mult = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+  const step = mult * pow;
+  const min = anchorZero ? 0 : Math.floor(lo / step) * step;
+  const max = Math.ceil(hi / step) * step;
+  return { min, max: max === min ? min + step : max, step };
+}
+
 export function renderDualSeriesChartSvg(years, primary, secondary, options = {}) {
   const w = options.width || 680;
-  const h = options.height || 236;
+  const h = options.height || 214;
   const dualAxis = Boolean(options.dualAxis && secondary);
   const padL = 52;
   const padR = dualAxis ? 56 : 74;
-  const padT = 22;
-  const padB = 34;
+  const padT = 18;
+  const padB = 30;
   const plotW = w - padL - padR;
   const plotH = h - padT - padB;
 
   const pVals = primary.values;
   const sVals = secondary ? secondary.values : null;
 
-  const getBounds = (arr) => {
-    const lo = Math.min(...arr);
-    const hi = Math.max(...arr);
-    const margin = (hi - lo || Math.abs(hi) || 1) * 0.14;
-    const min = lo >= 0 ? Math.max(0, lo - margin) : lo - margin;
-    const max = hi + margin;
-    return { min, max: max === min ? min + 1 : max };
-  };
-
-  const pBounds = dualAxis || !sVals ? getBounds(pVals) : getBounds([...pVals, ...sVals]);
-  const sBounds = dualAxis && sVals ? getBounds(sVals) : pBounds;
+  const pBounds = dualAxis || !sVals ? computeNiceBounds(pVals, 4) : computeNiceBounds([...pVals, ...sVals], 4);
+  const sBounds = dualAxis && sVals ? computeNiceBounds(sVals, 4) : pBounds;
 
   const xOf = (i) => padL + (i / Math.max(1, years.length - 1)) * plotW;
   const yOf = (v, b) => padT + plotH - ((v - b.min) / (b.max - b.min)) * plotH;
@@ -62,18 +68,18 @@ export function renderDualSeriesChartSvg(years, primary, secondary, options = {}
   const pPts = pVals.map((v, i) => [xOf(i), yOf(v, pBounds), v]);
   const sPts = sVals ? sVals.map((v, i) => [xOf(i), yOf(v, sBounds), v]) : null;
 
-  const gridCount = 4;
+  const gridCount = Math.max(2, Math.round((pBounds.max - pBounds.min) / pBounds.step));
   let gridHtml = '';
   for (let g = 0; g <= gridCount; g++) {
     const frac = g / gridCount;
     const y = padT + plotH - frac * plotH;
-    const lv = pBounds.min + frac * (pBounds.max - pBounds.min);
-    const labelL = primary.formatTick ? primary.formatTick(lv) : lv.toFixed(lv >= 100 ? 0 : 1);
+    const lv = pBounds.min + g * pBounds.step;
+    const labelL = primary.formatTick ? primary.formatTick(lv) : (Number.isInteger(lv) ? lv.toFixed(0) : lv.toFixed(1));
     gridHtml += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E6E1D6" stroke-width="1"></line>`;
     gridHtml += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-axis-label">${escapeXml(labelL)}</text>`;
     if (dualAxis && sBounds) {
       const rv = sBounds.min + frac * (sBounds.max - sBounds.min);
-      const labelR = secondary.formatTick ? secondary.formatTick(rv) : rv.toFixed(rv >= 100 ? 0 : 1);
+      const labelR = secondary.formatTick ? secondary.formatTick(rv) : (Number.isInteger(rv) ? rv.toFixed(0) : rv.toFixed(1));
       gridHtml += `<text x="${w - padR + 8}" y="${(y + 4).toFixed(1)}" text-anchor="start" class="svg-axis-label" fill="${secondary.color}">${escapeXml(labelR)}</text>`;
     }
   }
@@ -217,13 +223,13 @@ export function renderStackedMixBarSvg(segments) {
 
 export function renderPopulationPyramidSvg(brackets) {
   const w = 360;
-  const h = 166;
+  const h = 144;
   const center = w / 2;
   const labelW = 48;
   const maxBarW = center - labelW / 2 - 36;
   const maxPct = 15;
-  const rowH = 21;
-  const topY = 22;
+  const rowH = 19;
+  const topY = 20;
 
   let rows = '';
   brackets.forEach((b, i) => {
@@ -232,31 +238,31 @@ export function renderPopulationPyramidSvg(brackets) {
     const fW = (b.femalePct / maxPct) * maxBarW;
     const leftEdge = center - labelW / 2;
     const rightEdge = center + labelW / 2;
-    rows += `<rect x="${(leftEdge - mW).toFixed(1)}" y="${y}" width="${mW.toFixed(1)}" height="14" rx="2.5" fill="#1B4F8A"></rect>`;
-    rows += `<text x="${(leftEdge - mW - 4).toFixed(1)}" y="${y + 11}" text-anchor="end" class="svg-pyr-val">${b.malePct.toFixed(1)}%</text>`;
-    rows += `<text x="${center}" y="${y + 11}" text-anchor="middle" class="svg-pyr-age">${escapeXml(b.label)}</text>`;
-    rows += `<rect x="${rightEdge.toFixed(1)}" y="${y}" width="${fW.toFixed(1)}" height="14" rx="2.5" fill="#0E7C6B"></rect>`;
-    rows += `<text x="${(rightEdge + fW + 4).toFixed(1)}" y="${y + 11}" text-anchor="start" class="svg-pyr-val">${b.femalePct.toFixed(1)}%</text>`;
+    rows += `<rect x="${(leftEdge - mW).toFixed(1)}" y="${y}" width="${mW.toFixed(1)}" height="13" rx="2.5" fill="#1B4F8A"></rect>`;
+    rows += `<text x="${(leftEdge - mW - 4).toFixed(1)}" y="${y + 10}" text-anchor="end" class="svg-pyr-val">${b.malePct.toFixed(1)}%</text>`;
+    rows += `<text x="${center}" y="${y + 10}" text-anchor="middle" class="svg-pyr-age">${escapeXml(b.label)}</text>`;
+    rows += `<rect x="${rightEdge.toFixed(1)}" y="${y}" width="${fW.toFixed(1)}" height="13" rx="2.5" fill="#0E7C6B"></rect>`;
+    rows += `<text x="${(rightEdge + fW + 4).toFixed(1)}" y="${y + 10}" text-anchor="start" class="svg-pyr-val">${b.femalePct.toFixed(1)}%</text>`;
   });
 
   return `<svg class="pyramid-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Norway 2025-2026 population age pyramid">
-    <text x="${center - labelW / 2 - 4}" y="13" text-anchor="end" class="svg-pyr-head" fill="#1B4F8A">Male 50.4%</text>
-    <text x="${center}" y="13" text-anchor="middle" class="svg-pyr-head" fill="#4A5B6C">Age</text>
-    <text x="${center + labelW / 2 + 4}" y="13" text-anchor="start" class="svg-pyr-head" fill="#0E7C6B">Female 49.6%</text>
+    <text x="${center - labelW / 2 - 4}" y="12" text-anchor="end" class="svg-pyr-head" fill="#1B4F8A">Male 50.4%</text>
+    <text x="${center}" y="12" text-anchor="middle" class="svg-pyr-head" fill="#4A5B6C">Age</text>
+    <text x="${center + labelW / 2 + 4}" y="12" text-anchor="start" class="svg-pyr-head" fill="#0E7C6B">Female 49.6%</text>
     ${rows}
   </svg>`;
 }
 
 export function renderCountyCartogramSvg(counties, metricKey, selectedCode, visibleCodes) {
   const tileW = 74;
-  const tileH = 40;
-  const gap = 5;
-  const padX = 12;
-  const padY = 10;
+  const tileH = 34;
+  const gap = 4;
+  const padX = 10;
+  const padY = 8;
   const cols = 4;
   const rows = 8;
   const w = padX * 2 + cols * tileW + (cols - 1) * gap;
-  const h = padY * 2 + rows * tileH + (rows - 1) * gap + 18;
+  const h = padY * 2 + rows * tileH + (rows - 1) * gap + 16;
 
   const palette = ['#E4EDF6', '#B9D2EA', '#74A3D2', '#2E6DA8', '#153E6B'];
   const vals = counties.map((c) => c[metricKey]).sort((a, b) => a - b);
@@ -284,24 +290,24 @@ export function renderCountyCartogramSvg(counties, metricKey, selectedCode, visi
     const fg = darkText ? '#0F1E2E' : '#FFFFFF';
     const subFg = darkText ? '#314559' : '#D9E8F7';
     tiles += `<g class="carto-tile${isSel ? ' is-selected' : ''}${isDim ? ' is-dim' : ''}" data-county-code="${c.code}" role="button" tabindex="0" aria-label="${escapeXml(c.name)}">
-      <rect x="${x}" y="${y}" width="${tileW}" height="${tileH}" rx="6" fill="${bg}" stroke="${isSel ? '#C85A28' : '#C9C2B4'}" stroke-width="${isSel ? 2.8 : 1}"></rect>
-      <text x="${x + tileW / 2}" y="${y + 17}" text-anchor="middle" class="svg-tile-abbr" fill="${fg}">${escapeXml(c.abbr)}</text>
-      <text x="${x + tileW / 2}" y="${y + 32}" text-anchor="middle" class="svg-tile-val" fill="${subFg}">${escapeXml(formatTileVal(c))}</text>
+      <rect x="${x}" y="${y}" width="${tileW}" height="${tileH}" rx="5.5" fill="${bg}" stroke="${isSel ? '#C85A28' : '#C9C2B4'}" stroke-width="${isSel ? 2.6 : 1}"></rect>
+      <text x="${x + tileW / 2}" y="${y + 15}" text-anchor="middle" class="svg-tile-abbr" fill="${fg}">${escapeXml(c.abbr)}</text>
+      <text x="${x + tileW / 2}" y="${y + 28}" text-anchor="middle" class="svg-tile-val" fill="${subFg}">${escapeXml(formatTileVal(c))}</text>
       <title>${escapeXml(c.name)} (${c.code}) — Pop: ${c.population.toLocaleString('en-US')}</title>
     </g>`;
   });
 
-  const legendY = h - 9;
+  const legendY = h - 7;
   let legend = `<text x="${padX}" y="${legendY}" class="svg-axis-label">Low</text>`;
   palette.forEach((p, idx) => {
-    legend += `<rect x="${padX + 28 + idx * 24}" y="${legendY - 10}" width="20" height="10" rx="2" fill="${p}" stroke="#C9C2B4" stroke-width="0.6"></rect>`;
+    legend += `<rect x="${padX + 26 + idx * 23}" y="${legendY - 9}" width="19" height="9" rx="2" fill="${p}" stroke="#C9C2B4" stroke-width="0.6"></rect>`;
   });
-  legend += `<text x="${padX + 28 + palette.length * 24 + 6}" y="${legendY}" class="svg-axis-label">High (quintiles)</text>`;
+  legend += `<text x="${padX + 26 + palette.length * 23 + 6}" y="${legendY}" class="svg-axis-label">High (quintiles)</text>`;
 
   const northMark = `<g transform="translate(${padX + 4}, ${padY + 4})" aria-hidden="true">
     <text x="0" y="13" class="svg-north-title">NORWAY</text>
-    <text x="0" y="27" class="svg-north-sub">15 Fylker (2024+)</text>
-    <text x="0" y="40" class="svg-north-sub">Click tile to inspect</text>
+    <text x="0" y="26" class="svg-north-sub">15 Fylker (2024+)</text>
+    <text x="0" y="38" class="svg-north-sub">Click tile to inspect</text>
   </g>`;
 
   return `<svg class="cartogram-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Interactive 15-county cartogram of Norway">

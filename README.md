@@ -30,8 +30,9 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 | --- | --- |
 | `app/index.html` | Semantic page shell, inline SVG favicon, stylesheet and ES module bootstrap |
 | `app/style.css` | Scandinavian editorial atlas tokens, responsive desktop & phone grids |
-| `app/app.js` | Hash router, masthead/search/NOK–USD toggle, Overview renderer, literal `import()` view loaders |
-| `app/data/overview.js` | Minimal first-paint verified Norway KPIs, macro pulse presets, electricity mix & national balance |
+| `app/app.js` | Ultra-lean hash router, masthead/search/NOK–USD toggle & literal `import()` view loaders |
+| `app/views/overview.js` | Lazy-loaded Overview dashboard (6 KPIs, Macro Pulse SVG, Electricity Mix & Balance Ledger) |
+| `app/data/overview.js` | Verified Norway Overview KPIs, macro pulse presets, electricity mix & national balance |
 | `app/views/explorer.js` | Lazy-loaded Indicator Explorer, dual-series comparator, NOK CPI calculator & age pyramid |
 | `app/views/regions.js` | Lazy-loaded 15-county cartogram choropleth, county profile card & sortable regional ledger |
 | `app/views/tables.js` | Lazy-loaded searchable dataset catalog, CSV/JSON exporter, 2026 release calendar & glossary |

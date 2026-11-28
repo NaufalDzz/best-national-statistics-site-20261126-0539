@@ -5,21 +5,21 @@
       "hash": "#/",
       "width": 1280,
       "height": 800,
-      "label": "Overview dashboard: 6 Norway KPIs, Macroeconomic Pulse, Electricity Mix & Balance Ledger"
+      "label": "Overview dashboard: 6 Norway KPIs, Inflation vs Policy Rate Pulse, Electricity Mix & Balance Ledger"
     },
     {
       "file": "02-explorer-desktop.png",
-      "hash": "#/explorer?id=cpi_annual&compare=policy_rate",
+      "hash": "#/explorer?id=bev_share&compare=ghg_emissions",
       "width": 1280,
       "height": 800,
-      "label": "Indicator Explorer: CPI vs Policy Rate dual-series chart, NOK Inflation Calculator & Age Pyramid"
+      "label": "Indicator Explorer: Battery EV Share vs GHG Emissions dual-axis chart, NOK CPI Calculator & Age Pyramid"
     },
     {
       "file": "03-regions-desktop.png",
       "hash": "#/regions?code=NO-32",
       "width": 1280,
       "height": 800,
-      "label": "Regional Atlas: 15-county Norway tile cartogram, county inspector & sortable data table"
+      "label": "Regional Atlas: 15-county Norway tile cartogram, Akershus inspector & full 15-county sortable ledger"
     },
     {
       "file": "04-mobile-overview.png",
@@ -27,7 +27,7 @@
       "width": 390,
       "height": 844,
       "mobile": true,
-      "label": "Mobile overview layout at 390x844 phone viewport"
+      "label": "Mobile overview layout at 390x844 phone viewport with all 6 KPIs and live trend chart above fold"
     }
   ]
 }

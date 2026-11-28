@@ -99,6 +99,19 @@ export function renderExplorerView(container, query, appState) {
     const minVal = Math.min(...pVals);
     const minYear = sliceYears[pVals.indexOf(minVal)];
 
+    const formatTickFor = (s) => (v) => {
+      if (explorerState.transform === 'index') return v.toFixed(0);
+      if (s.currencyConvertible && appState.currency === 'USD') {
+        const u = v / NOK_PER_USD;
+        return `$${u >= 1000 ? `${(u / 1000).toFixed(1)}k` : Math.round(u)}`;
+      }
+      if (s.unit === '%') return `${Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1)}%`;
+      if (s.unit === 'Mt CO2e') return `${v.toFixed(0)} Mt`;
+      if (s.unit === 'TWh') return `${v.toFixed(0)} TWh`;
+      if (v >= 1000) return `${(v / 1000).toFixed(0)}k`;
+      return Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1);
+    };
+
     const sameUnit = Boolean(compare && (explorerState.transform === 'index' || primary.unit === compare.unit));
     const chartSvg = explorerState.transform === 'yoy' && !compare
       ? renderDivergingBarChartSvg(sliceYears, pVals, { selectedIndex: explorerState.selectedYearIdx })
@@ -109,7 +122,7 @@ export function renderExplorerView(container, query, appState) {
             color: primary.color,
             values: pVals,
             endLabel: formatStatValue(pVals[pVals.length - 1], primary, explorerState.transform, appState.currency),
-            formatTick: (v) => (explorerState.transform === 'index' ? v.toFixed(0) : primary.unit === '%' ? `${v.toFixed(1)}%` : v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v.toFixed(1)),
+            formatTick: formatTickFor(primary),
           },
           compare
             ? {
@@ -117,7 +130,7 @@ export function renderExplorerView(container, query, appState) {
                 color: compare.color === primary.color ? '#0E7C6B' : compare.color,
                 values: sVals,
                 endLabel: formatStatValue(sVals[sVals.length - 1], compare, explorerState.transform, appState.currency),
-                formatTick: (v) => (explorerState.transform === 'index' ? v.toFixed(0) : compare.unit === '%' ? `${v.toFixed(1)}%` : v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v.toFixed(1)),
+                formatTick: formatTickFor(compare),
               }
             : null,
           {
