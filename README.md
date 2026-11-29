@@ -40,3 +40,4 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 | `app/data/timeseries.js` | Complete verified 2016–2025/2026 Norway dataset library, age structure & release schedule |
 | `app/data/regions.js` | All 15 post-2024 Norwegian counties (*fylker*) with cartogram coordinates & economic profiles |
 | `app/utils/export.js` | Index/YoY/CPI math helpers and offline CSV/JSON Blob download utilities |
+| `app/data/search.js` | Lazy-loaded quick-search index for indicators, counties & releases |

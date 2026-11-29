@@ -30,28 +30,32 @@ export function renderSparklineSvg(values, color = '#1B4F8A') {
   </svg>`;
 }
 
-function computeNiceBounds(arr, steps = 4) {
+function computeNiceBounds(arr, targetSteps = 4) {
   const lo = Math.min(...arr);
   const hi = Math.max(...arr);
   const anchorZero = lo >= 0 && lo < hi * 0.45;
   const rawMin = anchorZero ? 0 : lo;
-  const rawStep = (hi - rawMin || Math.abs(hi) || 1) / steps;
+  const span = hi - rawMin || Math.abs(hi) || 1;
+  const rawStep = span / targetSteps;
   const pow = 10 ** Math.floor(Math.log10(rawStep));
   const norm = rawStep / pow;
-  const mult = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+  const mult = norm <= 1 ? 1 : norm <= 2 ? 2 : (norm <= 2.5 && pow >= 10) ? 2.5 : norm <= 4 ? 4 : norm <= 5 ? 5 : 10;
   const step = mult * pow;
   const min = anchorZero ? 0 : Math.floor(lo / step) * step;
-  const max = Math.ceil(hi / step) * step;
-  return { min, max: max === min ? min + step : max, step };
+  let max = Math.ceil(hi / step) * step;
+  if (max === min) max = min + step;
+  const intervals = Math.round((max - min) / step);
+  if (intervals < targetSteps) max = min + step * targetSteps;
+  return { min, max, step, intervals: Math.round((max - min) / step) };
 }
 
 export function renderDualSeriesChartSvg(years, primary, secondary, options = {}) {
   const w = options.width || 680;
-  const h = options.height || 214;
+  const h = options.height || 236;
   const dualAxis = Boolean(options.dualAxis && secondary);
   const padL = 52;
-  const padR = dualAxis ? 56 : 74;
-  const padT = 18;
+  const padR = dualAxis ? 58 : 76;
+  const padT = 20;
   const padB = 30;
   const plotW = w - padL - padR;
   const plotH = h - padT - padB;
@@ -60,7 +64,7 @@ export function renderDualSeriesChartSvg(years, primary, secondary, options = {}
   const sVals = secondary ? secondary.values : null;
 
   const pBounds = dualAxis || !sVals ? computeNiceBounds(pVals, 4) : computeNiceBounds([...pVals, ...sVals], 4);
-  const sBounds = dualAxis && sVals ? computeNiceBounds(sVals, 4) : pBounds;
+  const sBounds = dualAxis && sVals ? computeNiceBounds(sVals, pBounds.intervals) : pBounds;
 
   const xOf = (i) => padL + (i / Math.max(1, years.length - 1)) * plotW;
   const yOf = (v, b) => padT + plotH - ((v - b.min) / (b.max - b.min)) * plotH;
@@ -68,7 +72,7 @@ export function renderDualSeriesChartSvg(years, primary, secondary, options = {}
   const pPts = pVals.map((v, i) => [xOf(i), yOf(v, pBounds), v]);
   const sPts = sVals ? sVals.map((v, i) => [xOf(i), yOf(v, sBounds), v]) : null;
 
-  const gridCount = Math.max(2, Math.round((pBounds.max - pBounds.min) / pBounds.step));
+  const gridCount = pBounds.intervals;
   let gridHtml = '';
   for (let g = 0; g <= gridCount; g++) {
     const frac = g / gridCount;
@@ -78,7 +82,7 @@ export function renderDualSeriesChartSvg(years, primary, secondary, options = {}
     gridHtml += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E6E1D6" stroke-width="1"></line>`;
     gridHtml += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-axis-label">${escapeXml(labelL)}</text>`;
     if (dualAxis && sBounds) {
-      const rv = sBounds.min + frac * (sBounds.max - sBounds.min);
+      const rv = sBounds.min + g * ((sBounds.max - sBounds.min) / gridCount);
       const labelR = secondary.formatTick ? secondary.formatTick(rv) : (Number.isInteger(rv) ? rv.toFixed(0) : rv.toFixed(1));
       gridHtml += `<text x="${w - padR + 8}" y="${(y + 4).toFixed(1)}" text-anchor="start" class="svg-axis-label" fill="${secondary.color}">${escapeXml(labelR)}</text>`;
     }
@@ -110,7 +114,7 @@ export function renderDualSeriesChartSvg(years, primary, secondary, options = {}
     }
   });
 
-  // Direct end-value badges (with collision prevention when non-dualAxis)
+  // Direct end-value callouts (works on both single-axis and dual-axis charts!)
   const pLast = pPts[pPts.length - 1];
   let endLabels = '';
   if (!dualAxis) {
@@ -129,6 +133,20 @@ export function renderDualSeriesChartSvg(years, primary, secondary, options = {}
     if (sPts) {
       const sLast = sPts[sPts.length - 1];
       endLabels += `<text x="${(sLast[0] + 7).toFixed(1)}" y="${(sEndY + 4).toFixed(1)}" class="svg-end-label" fill="${secondary.color}">${escapeXml(secondary.endLabel || sLast[2])}</text>`;
+    }
+  } else {
+    const pTxt = primary.endLabel || String(pLast[2]);
+    const pLblY = Math.max(padT + 11, pLast[1] - 9);
+    endLabels += `<text x="${(pLast[0] - 8).toFixed(1)}" y="${pLblY.toFixed(1)}" text-anchor="end" class="svg-end-label svg-halo" fill="${primary.color}">${escapeXml(pTxt)}</text>`;
+    if (sPts) {
+      const sLast = sPts[sPts.length - 1];
+      const sPrev = sPts[Math.max(0, sPts.length - 2)];
+      const falling = sLast[1] > sPrev[1];
+      const sTxt = (secondary.endLabel || String(sLast[2])).replace(' CO2e', '');
+      const sLblY = falling
+        ? Math.min(padT + plotH - 5, sLast[1] + 16)
+        : Math.max(padT + 11, sLast[1] - 9);
+      endLabels += `<text x="${(sLast[0] - 8).toFixed(1)}" y="${sLblY.toFixed(1)}" text-anchor="end" class="svg-end-label svg-halo" fill="${secondary.color}">${escapeXml(sTxt)}</text>`;
     }
   }
 

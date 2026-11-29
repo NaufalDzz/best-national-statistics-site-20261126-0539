@@ -15,7 +15,7 @@ export const HEADLINE_KPIS = [
 export const PULSE_PRESETS = {
   inflation_rates: {
     id: 'inflation_rates',
-    tab: 'Inflation vs Policy Rate',
+    tab: 'CPI vs Policy Rate',
     title: 'CPI Inflation vs Norges Bank Key Policy Rate (2016–2025)',
     source: 'OECD / Norges Bank · 2016–2025',
     primaryId: 'cpi_annual',
@@ -25,7 +25,7 @@ export const PULSE_PRESETS = {
   },
   gdp_split: {
     id: 'gdp_split',
-    tab: 'Mainland vs Total GDP',
+    tab: 'Mainland vs Total',
     title: 'Real GDP Growth: Mainland vs Total incl. Offshore (% YoY)',
     source: 'OECD / IMF WEO · 2016–2025',
     primaryId: 'mainland_gdp_growth',
@@ -35,7 +35,7 @@ export const PULSE_PRESETS = {
   },
   energy_climate: {
     id: 'energy_climate',
-    tab: 'EV Surge vs Emissions',
+    tab: 'EV vs Emissions',
     title: 'Battery EV Car Share (%) vs Territorial Emissions (Mt CO2e)',
     source: 'OFV / SSB / Environment Agency · 2016–2025',
     primaryId: 'bev_share',

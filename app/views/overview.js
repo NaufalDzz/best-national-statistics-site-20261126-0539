@@ -9,14 +9,14 @@ import {
   STRUCTURAL_SNAPSHOT,
 } from '../data/overview.js';
 
-function niceScale(arr, steps = 4) {
+function niceScale(arr, steps = 3) {
   const lo = Math.min(...arr);
   const hi = Math.max(...arr);
   const rawMin = lo >= 0 ? 0 : lo;
   const rawStep = (hi - rawMin || 1) / steps;
   const pow = 10 ** Math.floor(Math.log10(rawStep));
   const norm = rawStep / pow;
-  const nice = norm <= 1 ? 1 : norm <= 1.5 ? 1.5 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+  const nice = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
   const step = nice * pow;
   const min = lo >= 0 ? 0 : Math.floor(lo / step) * step;
   const max = Math.ceil(hi / step) * step;
@@ -56,17 +56,17 @@ function sparkSvg(vals, color) {
 
 function pulseChartSvg(preset, selIdx) {
   const w = 640;
-  const h = 182;
+  const h = 204;
   const dual = Boolean(preset.dual);
   const pL = 42;
-  const pR = dual ? 46 : 56;
-  const pT = 14;
-  const pB = 24;
+  const pR = dual ? 50 : 66;
+  const pT = 16;
+  const pB = 26;
   const pw = w - pL - pR;
   const ph = h - pT - pB;
   const pV = preset.p.values;
   const sV = preset.s.values;
-  const pb = dual ? niceScale(pV, 4) : niceScale([...pV, ...sV], 4);
+  const pb = dual ? niceScale(pV, 4) : niceScale([...pV, ...sV], 3);
   const sb = dual ? niceScale(sV, 4) : pb;
   const xAt = (i) => pL + (i / (PULSE_YEARS.length - 1)) * pw;
   const yAt = (v, b) => pT + ph - ((v - b.min) / (b.max - b.min)) * ph;
